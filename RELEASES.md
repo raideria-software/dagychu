@@ -29,13 +29,13 @@ The repo **`VERSION`** file: **3.5.0** (previous line **3.4.6**).
 **Highlights:**
 
 - **Dagychu Agent GA (Community + Enterprise):** multi-step LLM tool-calling loop (schemas + streaming SSE), deterministic router fast path, hardened policy (injection scrub, secret redaction, log extract-only). **Disabled by default** until Admin enables after readiness checklist.
-- **Failure RCA:** phrases such as «причины падений» / investigate route to `list_problems` / `failed_jobs` with a continued tool chain (`extract_job_log` → `get_job_run` / `get_job_io` → YAML/source) instead of stopping after one lookup.
+- **Failure RCA:** phrases such as "failure causes" / investigate route to `list_problems` / `failed_jobs` with a continued tool chain (`extract_job_log` → `get_job_run` / `get_job_io` → YAML/source) instead of stopping after one lookup.
 - **Code-read (opt-in):** tools `list_project_files` / `read_project_file` / `read_job_source` require the chat **Code** toggle and RBAC block **`ai_agent_code_read`**; path blacklist + hard deny for `.env`/secrets. Pipeline YAML remains available via `get_pipeline_yaml` without the Code toggle. Context/Code toggles persist in `localStorage`.
 - **Read coverage:** richer per-tool schemas/descriptions; `get_job_run` / `get_job_io`; allowlisted `core_api_get` for remaining safe Core GET reads; `failed_jobs` always includes DB `error_text`.
 - **Chat UX:** ConfirmCard, digest, entity deep-links with kind icons (task / job / pipeline / scheduler); target answer vs collapsed work-log meta; standalone `?view=agent` page uses a centered ~48rem column with scrollable history; mobile/desktop width fit (no sideways overflow).
 - **Settings:** encrypted API key (incl. DeepSeek provider pass-through), Test connection → catalog + recommended `router` / `chat` / `summarize` / `embed`, budget progress + tools-only when exhausted.
 - **Runbooks:** investigate fail; create → confirm → mute → rerun; schedule after success; mute/freeze/cancel/skip-next — all confirm-gated.
-- **MCP:** schema `tools/list` / `tools/call`; mutating calls require `arguments.confirmed=true` (+ `delete_confirmed` for deletes); Admin copy-paste Cursor/Claude config; docs `/customization/docs/agent-mcp.md` and readiness notes.
+- **MCP:** native **Streamable HTTP** at `/agent/mcp` (and UI `/ui/agent/mcp`) via the official MCP Python SDK — Cursor connects with **URL + Bearer token only** (no local checkout). Stateless JSON + DNS-rebinding Host allowlist (`DAGYCHU_MCP_ALLOWED_HOSTS`). Legacy `POST /agent/mcp/rpc` kept. Mutating calls require `arguments.confirmed=true` (+ `delete_confirmed` for deletes); Admin copy-paste remote `mcp.json`; docs `/customization/docs/agent-mcp.md`.
 - **Tasks Duration:** idle shows expected duration; running shows `elapsed / expected` from run ETA / scheduler estimates.
 - **Task Cloud:** semantic shuffle layout by tag affinity; open Scheduler from task actions filtered to that task’s plans (registry + investigation ⋮).
 - **Scheduler filters:** Task column filter search matches **alias or task id** (same result); filter list shows aliases with id underneath.
