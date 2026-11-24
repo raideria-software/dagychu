@@ -1,6 +1,6 @@
 # Dagychu — releases
 
-**Current version: 3.4.6**
+**Current version: 3.5.0**
 
 Product release notes, **newest first**. Compare with your install’s `VERSION` file before `./update.sh`. The same text ships as pack **`RELEASES.md`** / **`CHANGELOG.md`** and in **Settings → Documentation → Releases**.
 
@@ -18,6 +18,40 @@ Product release notes, **newest first**. Compare with your install’s `VERSION`
 | **rabbitmq** | Worker queue |
 
 ---
+
+
+## 3.5.0
+
+**Focus:** Dagychu Agent **GA** (default-off) as a full read/ops surface — multi-step failure RCA, optional code-read under RBAC, MCP, plus task-duration ETA, Task Cloud layout polish, and Scheduler UX fixes.
+
+The repo **`VERSION`** file: **3.5.0** (previous line **3.4.6**).
+
+**Highlights:**
+
+- **Dagychu Agent GA (Community + Enterprise):** multi-step LLM tool-calling loop (schemas + streaming SSE), deterministic router fast path, hardened policy (injection scrub, secret redaction, log extract-only). **Disabled by default** until Admin enables after readiness checklist.
+- **Failure RCA:** phrases such as «причины падений» / investigate route to `list_problems` / `failed_jobs` with a continued tool chain (`extract_job_log` → `get_job_run` / `get_job_io` → YAML/source) instead of stopping after one lookup.
+- **Code-read (opt-in):** tools `list_project_files` / `read_project_file` / `read_job_source` require the chat **Code** toggle and RBAC block **`ai_agent_code_read`**; path blacklist + hard deny for `.env`/secrets. Pipeline YAML remains available via `get_pipeline_yaml` without the Code toggle. Context/Code toggles persist in `localStorage`.
+- **Read coverage:** richer per-tool schemas/descriptions; `get_job_run` / `get_job_io`; allowlisted `core_api_get` for remaining safe Core GET reads; `failed_jobs` always includes DB `error_text`.
+- **Chat UX:** ConfirmCard, digest, entity deep-links with kind icons (task / job / pipeline / scheduler); target answer vs collapsed work-log meta; standalone `?view=agent` page uses a centered ~48rem column with scrollable history; mobile/desktop width fit (no sideways overflow).
+- **Settings:** encrypted API key (incl. DeepSeek provider pass-through), Test connection → catalog + recommended `router` / `chat` / `summarize` / `embed`, budget progress + tools-only when exhausted.
+- **Runbooks:** investigate fail; create → confirm → mute → rerun; schedule after success; mute/freeze/cancel/skip-next — all confirm-gated.
+- **MCP:** schema `tools/list` / `tools/call`; mutating calls require `arguments.confirmed=true` (+ `delete_confirmed` for deletes); Admin copy-paste Cursor/Claude config; docs `/customization/docs/agent-mcp.md` and readiness notes.
+- **Tasks Duration:** idle shows expected duration; running shows `elapsed / expected` from run ETA / scheduler estimates.
+- **Task Cloud:** semantic shuffle layout by tag affinity; open Scheduler from task actions filtered to that task’s plans (registry + investigation ⋮).
+- **Scheduler filters:** Task column filter search matches **alias or task id** (same result); filter list shows aliases with id underneath.
+- **Quality gate:** CI goldens for RCA routing, code-read gate, log-cap / injection / blacklist / budget / MCP confirm; checklist `docs/agent-ga-checklist.md`.
+- **Limits:** code-read is excerpt/capped and blacklist-gated (not arbitrary disk edit); no unattended mutate; no automation marketplace execution.
+- **Support / RSS:** `/support.html` and Admin update RSS remain independent of Agent.
+- **i18n / tips:** Agent strings en+ru; tip `admin-agent-enable`.
+- **Security pins (infra):** Compose Postgres image pinned to **`postgres:16.16`** (November 2026 PostgreSQL security update; minor bump, no dump/restore). Enterprise ClickHouse stays **`clickhouse/clickhouse-server:24.8`** with HTTP bound to **loopback** (`127.0.0.1:8123`) — do not publish `8123` publicly; major CH 26.x LTS bump deferred pending BI QA. When **`JOB_EXECUTOR=docker`**, `./update.sh` warns if host Docker Engine is older than **29.8.2** (GHSA-7cfq-22r6-qp73 registry DNS / TLS bypass). App images rebuild on current **`python:3.11-slim`**.
+- **Agent mobile composer:** chat input uses ≥16px font so iOS Safari does not auto-zoom on focus.
+
+**Compatibility:** new RBAC permission block `ai_agent_code_read` (seeded for admin on migrate/seed; grant explicitly for other roles). No Compose volume migration required for Agent. Postgres **16 → 16.16** is a drop-in minor image pin (existing `postgres_data` volume).
+
+*Upgrade note:* enable Agent in Admin only after key + models + budget checklist. Grant **Dagychu Agent — code read** when operators need job/project source tools. Confirm Settings → Documentation → Releases shows **3.5.0**. After `./update.sh`, confirm Postgres is **16.16** (`SELECT version();`). For docker executor, prefer host Docker Engine **≥ 29.8.2**. Keep ClickHouse HTTP on loopback only (Enterprise).
+
+*Known limitations:* Agent remains default-off; MCP mutations always need explicit confirm; full log / YAML dumps stay capped by policy. ClickHouse major upgrade to a fixed 26.x LTS is not included in 3.5.0.
+
 
 ## 3.4.6
 

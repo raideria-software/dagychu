@@ -172,6 +172,27 @@ if [[ "${job_executor}" == "docker" ]]; then
     echo "Copy it from the client package, or set JOB_EXECUTOR=local." >&2
     exit 1
   fi
+  # Soft warning only — do not abort upgrades (volumes/.env stay untouched).
+  docker_server_ver="$(docker version --format '{{.Server.Version}}' 2>/dev/null || true)"
+  if [[ -n "${docker_server_ver}" ]]; then
+    if ! python3 -c "
+import sys
+v = sys.argv[1].split('+', 1)[0].strip()
+parts = []
+for p in v.split('.'):
+    try:
+        parts.append(int(p))
+    except ValueError:
+        parts.append(0)
+while len(parts) < 3:
+    parts.append(0)
+sys.exit(0 if tuple(parts[:3]) >= (29, 8, 2) else 1)
+" "${docker_server_ver}"; then
+      echo "WARNING: Docker Engine ${docker_server_ver} is older than 29.8.2." >&2
+      echo "  Upgrade the host Engine for GHSA-7cfq-22r6-qp73 (registry DNS / TLS bypass)." >&2
+      echo "  Dagychu update continues; volumes and .env are not modified by this check." >&2
+    fi
+  fi
 fi
 runtime_bind="$(env_get DAGYCHU_DOCKER_BIND_RUNTIME_HOST)"
 if [[ -z "${runtime_bind}" ]]; then
