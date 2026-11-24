@@ -65,14 +65,17 @@ def parse_assignments(text: str) -> dict[str, str]:
 
 
 def is_placeholder(key: str, value: str) -> bool:
+    """True when the value must be replaced on first install.
+
+    Note: do not special-case RABBITMQ_PASSWORD to only ``guest`` — ``.env.example``
+    ships ``RABBITMQ_PASSWORD=change_me``, which must be rotated like other secrets.
+    """
     v = value.strip()
     if key in TOKEN_KEYS and not v:
         return True
     if not v:
         return False
     if v in PLACEHOLDER_EXACT:
-        if key == "RABBITMQ_PASSWORD" or key == "RABBITMQ_USER":
-            return key == "RABBITMQ_PASSWORD" and v == "guest"
         return True
     if v.startswith("change_me"):
         return True
