@@ -149,9 +149,84 @@ resolve_worker_deadline_reserve() {
   echo "${raw}"
 }
 
+# Cached `docker compose config --services` (trimmed). Empty until refresh succeeds.
+_COMPOSE_SERVICES_CACHE=""
+
+compose_refresh_services_cache() {
+  # After a heavy `compose pull`, the first `config --services` can fail transiently.
+  # Swallowing that under pipefail used to skip the first infra service (always postgres).
+  local attempt=1
+  local max_attempts=5
+  local out=""
+  local delay=2
+  _COMPOSE_SERVICES_CACHE=""
+  while (( attempt <= max_attempts )); do
+    if out="$(compose_cmd config --services 2>/dev/null | tr -d '\r')"; then
+      if [[ -n "${out}" ]]; then
+        _COMPOSE_SERVICES_CACHE="${out}"
+        return 0
+      fi
+    fi
+    echo "WARNING: docker compose config --services failed or empty (attempt ${attempt}/${max_attempts}); retrying in ${delay}s..." >&2
+    sleep "${delay}"
+    delay=$((delay * 2))
+    if (( delay > 10 )); then
+      delay=10
+    fi
+    attempt=$((attempt + 1))
+  done
+  echo "ERROR: docker compose config --services failed after ${max_attempts} attempt(s)." >&2
+  compose_cmd config --services >&2 || true
+  return 1
+}
+
 compose_has_service() {
   local name="$1"
-  compose_cmd config --services 2>/dev/null | grep -qx "${name}"
+  if [[ -z "${_COMPOSE_SERVICES_CACHE}" ]]; then
+    compose_refresh_services_cache || return 1
+  fi
+  printf '%s\n' "${_COMPOSE_SERVICES_CACHE}" | grep -qx "${name}"
+}
+
+compose_file_declares_service() {
+  # Structural fallback when `config --services` is wrong/empty. Not a YAML parser.
+  local name="$1"
+  local file="${COMPOSE_FILE:-docker-compose.yml}"
+  [[ -f "${file}" ]] || return 1
+  grep -Eq "^[[:space:]]*${name}:" "${file}"
+}
+
+wait_for_compose_service_healthy() {
+  local svc="$1"
+  local timeout_sec="${2:-180}"
+  local deadline=$((SECONDS + timeout_sec))
+  local health=""
+  echo "Waiting for ${svc} healthy (up to ${timeout_sec}s)..." >&2
+  while (( SECONDS < deadline )); do
+    if ! compose_cmd ps --status running -q "${svc}" 2>/dev/null | grep -q .; then
+      sleep 2
+      continue
+    fi
+    health="$(
+      compose_cmd ps --format '{{.Service}} {{.Health}}' 2>/dev/null \
+        | tr -d '\r' \
+        | awk -v s="${svc}" '$1 == s { print $2; exit }'
+    )"
+    if [[ "${health}" == "healthy" ]]; then
+      echo "${svc} is healthy." >&2
+      return 0
+    fi
+    # No healthcheck configured → running is enough.
+    if [[ -z "${health}" || "${health}" == "<no value>" || "${health}" == "none" ]]; then
+      echo "${svc} is running (no healthcheck status)." >&2
+      return 0
+    fi
+    sleep 2
+  done
+  echo "ERROR: ${svc} did not become healthy within ${timeout_sec}s (last health=${health:-<unknown>})." >&2
+  compose_cmd ps "${svc}" >&2 || true
+  compose_cmd logs "${svc}" --tail=80 >&2 || true
+  return 1
 }
 
 compose_up_scaled() {
@@ -353,16 +428,33 @@ wait_for_ui_backend_healthy() {
 _compose_start_infra() {
   local -a infra=()
   local s
+  # One refreshed service list for the whole infra pass (avoids per-service races).
+  compose_refresh_services_cache || return 1
   for s in postgres rabbitmq redis clickhouse; do
     if compose_has_service "${s}"; then
       infra+=("${s}")
     fi
   done
+  # Hard safety: never skip postgres when the compose file declares it. A transient
+  # `config --services` miss used to leave API with --no-deps and no DB DNS name.
+  if ! printf '%s\n' "${infra[@]+"${infra[@]}"}" | grep -qx postgres; then
+    if compose_file_declares_service postgres; then
+      echo "WARNING: postgres missing from compose config --services; forcing start from ${COMPOSE_FILE}." >&2
+      infra=("postgres" "${infra[@]+"${infra[@]}"}")
+      _COMPOSE_SERVICES_CACHE="$(printf '%s\n' "${_COMPOSE_SERVICES_CACHE}" "postgres" | awk 'NF' | sort -u)"
+    fi
+  fi
   if [[ "${#infra[@]}" -eq 0 ]]; then
     return 0
   fi
   echo "Starting infrastructure: ${infra[*]}" >&2
-  compose_retry "infrastructure up (${infra[*]})" 3 compose_cmd up -d "${infra[@]}"
+  compose_retry "infrastructure up (${infra[*]})" 3 compose_cmd up -d "${infra[@]}" || return 1
+  if printf '%s\n' "${infra[@]}" | grep -qx postgres; then
+    wait_for_compose_service_healthy postgres 180 || return 1
+  fi
+  if printf '%s\n' "${infra[@]}" | grep -qx rabbitmq; then
+    wait_for_compose_service_healthy rabbitmq 180 || return 1
+  fi
 }
 
 _compose_start_api_with_ready_retries() {
@@ -418,7 +510,13 @@ compose_up_safe_install() {
 
   _compose_start_infra || return 1
 
-  if compose_has_service api; then
+  # API uses --no-deps; re-assert postgres is up before waiting on /ready.
+  if compose_has_service postgres || compose_file_declares_service postgres; then
+    compose_cmd up -d postgres || return 1
+    wait_for_compose_service_healthy postgres 180 || return 1
+  fi
+
+  if compose_has_service api || compose_file_declares_service api; then
     _compose_start_api_with_ready_retries "${api_ready_timeout}" 0 || return 1
   fi
 
@@ -436,7 +534,12 @@ compose_up_safe_upgrade() {
 
   _compose_start_infra || return 1
 
-  if compose_has_service api; then
+  if compose_has_service postgres || compose_file_declares_service postgres; then
+    compose_cmd up -d postgres || return 1
+    wait_for_compose_service_healthy postgres 180 || return 1
+  fi
+
+  if compose_has_service api || compose_file_declares_service api; then
     echo "Recreating Core API (force-recreate escapes stuck init_db; DB volume untouched)..." >&2
     compose_cmd up -d --force-recreate --no-deps api
     wait_for_api_ready "${api_ready_timeout}" || {

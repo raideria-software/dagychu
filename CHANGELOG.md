@@ -37,6 +37,7 @@ The repo **`VERSION`** file: **3.5.0** (previous line **3.4.6**).
 - **Runbooks:** investigate fail; create → confirm → mute → rerun; schedule after success; mute/freeze/cancel/skip-next — all confirm-gated.
 - **MCP:** native **Streamable HTTP** at `/agent/mcp` (and UI `/ui/agent/mcp`) via the official MCP Python SDK — Cursor connects with **URL + Bearer token only** (no local checkout, no Host allowlist env for normal Compose). DNS-rebinding stays on; product default allows Core service Host `api`. Agent scheduler tools default to internal `http://scheduler:9020` (not published). Legacy `POST /agent/mcp/rpc` kept. Mutating calls require `arguments.confirmed=true` (+ `delete_confirmed` for deletes); Admin copy-paste remote `mcp.json`; docs `/customization/docs/agent-mcp.md`.
 - **Scheduler cron TZ:** cron hours are always **UTC-0** in UI and MCP; non-UTC `timezone` on create/patch is rejected.
+- **Install infra:** `install.sh` / `update.sh` refresh `compose config --services` with retries and never skip a declared `postgres` before API `--no-deps` (fixes clean-host `/ready` failures: `failed to resolve host 'postgres'`).
 - **Tasks Duration:** idle shows expected duration; running shows `elapsed / expected` from run ETA / scheduler estimates.
 - **Task Cloud:** semantic shuffle layout by tag affinity; open Scheduler from task actions filtered to that task’s plans (registry + investigation ⋮).
 - **Scheduler filters:** Task column filter search matches **alias or task id** (same result); filter list shows aliases with id underneath.
