@@ -74,6 +74,7 @@ services:
       JOB_RUN_RETENTION_DAYS: "2"
       WORKER_METRIC_SAMPLE_RETENTION_HOURS: "36"
       DAGYCHU_SERVICE_ROLE: api
+      SCHEDULER_API_URL: ${SCHEDULER_API_URL:-http://scheduler:9020}
       INIT_DB_ON_START: "true"
       # verify = fast check when schema exists; empty/fresh DB auto-falls back to migrate.
       INIT_DB_STARTUP_MODE: "${INIT_DB_STARTUP_MODE:-verify}"
