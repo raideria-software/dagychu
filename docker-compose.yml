@@ -1,6 +1,6 @@
 # Community edition production compose (no ClickHouse; lighter defaults).
 # App image: public Community GHCR (raideria-software/dagychu).
-# 3.5.0 is substituted by scripts/prepare_client_pack.sh (and the same default
+# 3.6.0 is substituted by scripts/prepare_client_pack.sh (and the same default
 # repo is used if you replace the tag locally). Override repo via --image in the pack script.
 x-dagychu-platform: &dagychu-platform
   platform: ${DAGYCHU_PLATFORM:-linux/amd64}
@@ -52,7 +52,7 @@ services:
 
   api:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.5.0
+    image: ghcr.io/raideria-software/dagychu:3.6.0
     command: python -m uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --workers 2
     restart: unless-stopped
     healthcheck:
@@ -101,6 +101,48 @@ services:
       AUTH_SESSION_IDLE_TTL_HOURS: "${AUTH_SESSION_IDLE_TTL_HOURS:-24}"
       AUTH_SESSION_MAX_TTL_HOURS: "${AUTH_SESSION_MAX_TTL_HOURS:-720}"
       AUTH_SESSION_TOUCH_INTERVAL_MIN: "${AUTH_SESSION_TOUCH_INTERVAL_MIN:-5}"
+      # OIDC SSO (must be listed — Compose does not pass arbitrary .env keys into containers)
+      OIDC_ENABLED: "${OIDC_ENABLED:-false}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_REDIRECT_URI: "${OIDC_REDIRECT_URI:-}"
+      OIDC_SCOPES: "${OIDC_SCOPES:-openid profile email groups}"
+      OIDC_GROUP_CLAIM: "${OIDC_GROUP_CLAIM:-groups}"
+      OIDC_ROLE_MAP_JSON: "${OIDC_ROLE_MAP_JSON:-}"
+      AUTH_UI_ALLOW_TOKEN_LOGIN: "${AUTH_UI_ALLOW_TOKEN_LOGIN:-}"
+      # MCP OAuth (Enterprise; off by default)
+      MCP_OAUTH_ENABLED: "${MCP_OAUTH_ENABLED:-false}"
+      MCP_OAUTH_MODE: "${MCP_OAUTH_MODE:-builtin}"
+      MCP_OAUTH_ISSUER: "${MCP_OAUTH_ISSUER:-}"
+      MCP_OAUTH_RESOURCE: "${MCP_OAUTH_RESOURCE:-}"
+      MCP_OAUTH_DCR_ENABLED: "${MCP_OAUTH_DCR_ENABLED:-true}"
+      MCP_OAUTH_LOGIN_URL: "${MCP_OAUTH_LOGIN_URL:-}"
+      MCP_OAUTH_OIDC_REDIRECT_URI: "${MCP_OAUTH_OIDC_REDIRECT_URI:-}"
+      MCP_OAUTH_JWKS_URI: "${MCP_OAUTH_JWKS_URI:-}"
+      MCP_OAUTH_AUDIENCE: "${MCP_OAUTH_AUDIENCE:-}"
+      MCP_OAUTH_JWT_ALGS: "${MCP_OAUTH_JWT_ALGS:-RS256,ES256}"
+      MCP_OAUTH_REQUIRED_SCOPES: "${MCP_OAUTH_REQUIRED_SCOPES:-}"
+      MCP_OAUTH_SCOPE_CLAIM: "${MCP_OAUTH_SCOPE_CLAIM:-scope}"
+      MCP_OAUTH_SCOPE_MAP_JSON: "${MCP_OAUTH_SCOPE_MAP_JSON:-}"
+      MCP_OAUTH_SUB_USERNAME_MAP_JSON: "${MCP_OAUTH_SUB_USERNAME_MAP_JSON:-}"
+      MCP_OAUTH_STATIC_CLIENTS_JSON: "${MCP_OAUTH_STATIC_CLIENTS_JSON:-}"
+      # OpenTelemetry OTLP (off until endpoint set + Admin master)
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}"
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+      OTEL_EXPORTER_OTLP_INSECURE: "${OTEL_EXPORTER_OTLP_INSECURE:-false}"
+      OTEL_EXPORTER_OTLP_TIMEOUT: "${OTEL_EXPORTER_OTLP_TIMEOUT:-10000}"
+      OTEL_EXPORTER_OTLP_COMPRESSION: "${OTEL_EXPORTER_OTLP_COMPRESSION:-}"
+      OTEL_METRIC_EXPORT_INTERVAL: "${OTEL_METRIC_EXPORT_INTERVAL:-60000}"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-1.0}"
+      OTEL_SERVICE_NAMESPACE: "${OTEL_SERVICE_NAMESPACE:-dagychu}"
+      OTEL_DEPLOYMENT_ENVIRONMENT: "${OTEL_DEPLOYMENT_ENVIRONMENT:-}"
+      DAGYCHU_DEPLOYMENT_ID: "${DAGYCHU_DEPLOYMENT_ID:-}"
+      DAGYCHU_OTEL_ENV_MASTER: "${DAGYCHU_OTEL_ENV_MASTER:-0}"
       JOB_EXECUTOR: "${JOB_EXECUTOR:-local}"
       DAGYCHU_PROJECT_CONFIG_POLL_SECONDS: "${DAGYCHU_PROJECT_CONFIG_POLL_SECONDS:-0}"
       DAGYCHU_DOCKER_AUTO_CREATE_MISSING_HOST_PATHS: "${DAGYCHU_DOCKER_AUTO_CREATE_MISSING_HOST_PATHS:-false}"
@@ -135,7 +177,7 @@ services:
 
   worker:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.5.0
+    image: ghcr.io/raideria-software/dagychu:3.6.0
     command: python -m app.core_worker.worker
     restart: unless-stopped
     healthcheck:
@@ -191,6 +233,22 @@ services:
       WORKER_RECONCILE_BATCH: ${WORKER_RECONCILE_BATCH:-200}
       WORKER_STALE_RUNNING_MINUTES: ${WORKER_STALE_RUNNING_MINUTES:-120}
       EXPECTED_WORKER_CONSUMERS: ${EXPECTED_WORKER_CONSUMERS:-}
+      # OpenTelemetry OTLP (off until endpoint set + Admin master)
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}"
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+      OTEL_EXPORTER_OTLP_INSECURE: "${OTEL_EXPORTER_OTLP_INSECURE:-false}"
+      OTEL_EXPORTER_OTLP_TIMEOUT: "${OTEL_EXPORTER_OTLP_TIMEOUT:-10000}"
+      OTEL_EXPORTER_OTLP_COMPRESSION: "${OTEL_EXPORTER_OTLP_COMPRESSION:-}"
+      OTEL_METRIC_EXPORT_INTERVAL: "${OTEL_METRIC_EXPORT_INTERVAL:-60000}"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-1.0}"
+      OTEL_SERVICE_NAMESPACE: "${OTEL_SERVICE_NAMESPACE:-dagychu}"
+      OTEL_DEPLOYMENT_ENVIRONMENT: "${OTEL_DEPLOYMENT_ENVIRONMENT:-}"
+      DAGYCHU_DEPLOYMENT_ID: "${DAGYCHU_DEPLOYMENT_ID:-}"
+      DAGYCHU_OTEL_ENV_MASTER: "${DAGYCHU_OTEL_ENV_MASTER:-0}"
     volumes:
       - job_logs:/var/log/job_runs
       - ${DAGYCHU_RUNTIME_HOST:-./runtime}:/srv/runtime:ro
@@ -209,7 +267,7 @@ services:
   # Consumes only sla_deadline_reserve_queue — never the main task_queue.
   worker_deadline_reserve:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.5.0
+    image: ghcr.io/raideria-software/dagychu:3.6.0
     command: python -m app.core_worker.worker
     restart: unless-stopped
     healthcheck:
@@ -285,7 +343,7 @@ services:
 
   scheduler:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.5.0
+    image: ghcr.io/raideria-software/dagychu:3.6.0
     command: python -m uvicorn app.scheduler.main:app --host 0.0.0.0 --port 9020
     restart: unless-stopped
     healthcheck:
@@ -342,6 +400,22 @@ services:
       SCHEDULER_RECONCILE_DISPATCHED_LIMIT: "${SCHEDULER_RECONCILE_DISPATCHED_LIMIT:-100}"
       SCHEDULER_RECONCILE_LOOPS: "${SCHEDULER_RECONCILE_LOOPS:-2}"
       SCHEDULER_RECONCILE_MEMORY_RELEASE_MIN_EXAMINED: "${SCHEDULER_RECONCILE_MEMORY_RELEASE_MIN_EXAMINED:-10}"
+      # OpenTelemetry OTLP (off until endpoint set + Admin master)
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}"
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+      OTEL_EXPORTER_OTLP_INSECURE: "${OTEL_EXPORTER_OTLP_INSECURE:-false}"
+      OTEL_EXPORTER_OTLP_TIMEOUT: "${OTEL_EXPORTER_OTLP_TIMEOUT:-10000}"
+      OTEL_EXPORTER_OTLP_COMPRESSION: "${OTEL_EXPORTER_OTLP_COMPRESSION:-}"
+      OTEL_METRIC_EXPORT_INTERVAL: "${OTEL_METRIC_EXPORT_INTERVAL:-60000}"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-1.0}"
+      OTEL_SERVICE_NAMESPACE: "${OTEL_SERVICE_NAMESPACE:-dagychu}"
+      OTEL_DEPLOYMENT_ENVIRONMENT: "${OTEL_DEPLOYMENT_ENVIRONMENT:-}"
+      DAGYCHU_DEPLOYMENT_ID: "${DAGYCHU_DEPLOYMENT_ID:-}"
+      DAGYCHU_OTEL_ENV_MASTER: "${DAGYCHU_OTEL_ENV_MASTER:-0}"
     volumes:
       - job_logs:/var/log/job_runs
       - ${DAGYCHU_RUNTIME_HOST:-./runtime}:/srv/runtime:ro
@@ -353,7 +427,7 @@ services:
 
   platform_bootstrap:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.5.0
+    image: ghcr.io/raideria-software/dagychu:3.6.0
     restart: "no"
     command: python -m app.bootstrap.system_pipelines
     environment:
@@ -371,7 +445,7 @@ services:
 
   ui_backend:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.5.0
+    image: ghcr.io/raideria-software/dagychu:3.6.0
     command: python -m uvicorn ui_backend.main:app --host 0.0.0.0 --port 9010 --workers 2
     restart: unless-stopped
     healthcheck:
@@ -421,11 +495,53 @@ services:
       AUTH_SESSION_IDLE_TTL_HOURS: "${AUTH_SESSION_IDLE_TTL_HOURS:-24}"
       AUTH_SESSION_MAX_TTL_HOURS: "${AUTH_SESSION_MAX_TTL_HOURS:-720}"
       AUTH_SESSION_TOUCH_INTERVAL_MIN: "${AUTH_SESSION_TOUCH_INTERVAL_MIN:-5}"
+      # OIDC SSO (must be listed — Compose does not pass arbitrary .env keys into containers)
+      OIDC_ENABLED: "${OIDC_ENABLED:-false}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_REDIRECT_URI: "${OIDC_REDIRECT_URI:-}"
+      OIDC_SCOPES: "${OIDC_SCOPES:-openid profile email groups}"
+      OIDC_GROUP_CLAIM: "${OIDC_GROUP_CLAIM:-groups}"
+      OIDC_ROLE_MAP_JSON: "${OIDC_ROLE_MAP_JSON:-}"
+      AUTH_UI_ALLOW_TOKEN_LOGIN: "${AUTH_UI_ALLOW_TOKEN_LOGIN:-}"
+      # MCP OAuth (Enterprise; off by default)
+      MCP_OAUTH_ENABLED: "${MCP_OAUTH_ENABLED:-false}"
+      MCP_OAUTH_MODE: "${MCP_OAUTH_MODE:-builtin}"
+      MCP_OAUTH_ISSUER: "${MCP_OAUTH_ISSUER:-}"
+      MCP_OAUTH_RESOURCE: "${MCP_OAUTH_RESOURCE:-}"
+      MCP_OAUTH_DCR_ENABLED: "${MCP_OAUTH_DCR_ENABLED:-true}"
+      MCP_OAUTH_LOGIN_URL: "${MCP_OAUTH_LOGIN_URL:-}"
+      MCP_OAUTH_OIDC_REDIRECT_URI: "${MCP_OAUTH_OIDC_REDIRECT_URI:-}"
+      MCP_OAUTH_JWKS_URI: "${MCP_OAUTH_JWKS_URI:-}"
+      MCP_OAUTH_AUDIENCE: "${MCP_OAUTH_AUDIENCE:-}"
+      MCP_OAUTH_JWT_ALGS: "${MCP_OAUTH_JWT_ALGS:-RS256,ES256}"
+      MCP_OAUTH_REQUIRED_SCOPES: "${MCP_OAUTH_REQUIRED_SCOPES:-}"
+      MCP_OAUTH_SCOPE_CLAIM: "${MCP_OAUTH_SCOPE_CLAIM:-scope}"
+      MCP_OAUTH_SCOPE_MAP_JSON: "${MCP_OAUTH_SCOPE_MAP_JSON:-}"
+      MCP_OAUTH_SUB_USERNAME_MAP_JSON: "${MCP_OAUTH_SUB_USERNAME_MAP_JSON:-}"
+      MCP_OAUTH_STATIC_CLIENTS_JSON: "${MCP_OAUTH_STATIC_CLIENTS_JSON:-}"
+      # OpenTelemetry OTLP (off until endpoint set + Admin master)
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}"
+      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+      OTEL_EXPORTER_OTLP_INSECURE: "${OTEL_EXPORTER_OTLP_INSECURE:-false}"
+      OTEL_EXPORTER_OTLP_TIMEOUT: "${OTEL_EXPORTER_OTLP_TIMEOUT:-10000}"
+      OTEL_EXPORTER_OTLP_COMPRESSION: "${OTEL_EXPORTER_OTLP_COMPRESSION:-}"
+      OTEL_METRIC_EXPORT_INTERVAL: "${OTEL_METRIC_EXPORT_INTERVAL:-60000}"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-1.0}"
+      OTEL_SERVICE_NAMESPACE: "${OTEL_SERVICE_NAMESPACE:-dagychu}"
+      OTEL_DEPLOYMENT_ENVIRONMENT: "${OTEL_DEPLOYMENT_ENVIRONMENT:-}"
+      DAGYCHU_DEPLOYMENT_ID: "${DAGYCHU_DEPLOYMENT_ID:-}"
+      DAGYCHU_OTEL_ENV_MASTER: "${DAGYCHU_OTEL_ENV_MASTER:-0}"
       CORE_HTTP_TIMEOUT_SEC: "${CORE_HTTP_TIMEOUT_SEC:-60}"
       CORE_HTTP_LONG_TIMEOUT_SEC: "${CORE_HTTP_LONG_TIMEOUT_SEC:-1800}"
       EXT_API_ENABLED: "${EXT_API_ENABLED:-false}"
       UI_INSTANCE_NAME: "${UI_INSTANCE_NAME:-}"
-      DAGYCHU_VERSION: "${DAGYCHU_VERSION:-3.5.0}"
+      DAGYCHU_VERSION: "${DAGYCHU_VERSION:-3.6.0}"
     volumes:
       - job_logs:/var/log/job_runs
       - ./dagychu-instance.yaml:/srv/dagychu-instance.yaml:ro

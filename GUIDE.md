@@ -1,6 +1,6 @@
 # DAGYCHU — User & operator guide
 
-> Operator and user guide for Dagychu **Community**. Product version: see pack / repo **`VERSION`** and **Settings → Documentation → Releases** (current line **3.4.6**). Same document ships in the client pack and Community public repository.
+> Operator and user guide for Dagychu **Community**. Product version: see pack / repo **`VERSION`** and **Settings → Documentation → Releases** (current line **3.6.0**). Same document ships in the client pack and Community public repository.
 
 This guide is for a **first-time operator**: install → open the UI → understand every menu item → run daily work safely. Deep troubleshooting and Kubernetes handoff live in **Settings → Documentation → Operations**.
 
@@ -621,6 +621,7 @@ Copy the browser URL with `screen`, `task_id`, and optional `job_name` / `job_ru
 | **`OPERATIONS.md`** / **Settings → Documentation → Operations** | Failures, maintenance, K8s handoff |
 | **`RELEASES.md`** / **Settings → Documentation → Releases** | What changed per version |
 | **`EDITION_COMPARISON.md`** | Community vs Enterprise |
+| **`OPERATIONS.md` §5.1** / pack `docs/operations/observability/` + `observability/` | OpenTelemetry (OTLP) export — off by default; Admin → Observability |
 | **Guide** (this screen) | Same content as pack `GUIDE.md` |
 
 ---

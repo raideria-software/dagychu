@@ -1,0 +1,55 @@
+# Minimal OpenTelemetry Collector config for Dagychu 3.6.0 (demo / starting point).
+# Receives OTLP from Dagychu; metrics -> Prometheus scrape endpoint,
+# traces and logs -> debug exporter (stdout). Replace exporters for production
+# (see docs/operations/observability/COLLECTOR.md, LOKI_TEMPO.md, DATADOG.md).
+#
+# Use the otelcol-contrib image (prometheus exporter is not in the core build).
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    # Turns resource attributes (service.name, dagychu.service.role, ...) into labels.
+    resource_to_telemetry_conversion:
+      enabled: true
+  debug:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+  telemetry:
+    metrics:
+      level: basic

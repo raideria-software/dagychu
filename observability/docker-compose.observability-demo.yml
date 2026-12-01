@@ -1,0 +1,58 @@
+# Dagychu 3.6.0 observability DEMO stack: OpenTelemetry Collector + Prometheus + Grafana.
+# Separate from the product Compose files — never merge into docker-compose.yml.
+#
+#   docker compose -f observability/docker-compose.observability-demo.yml up -d
+#
+# Dagychu -> Collector: OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+# (see observability/README.md for how to reach the Collector from Dagychu).
+name: dagychu-observability-demo
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./collector/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:4317:4317"   # OTLP gRPC
+      - "127.0.0.1:4318:4318"   # OTLP HTTP
+    networks: [obs]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=${OBS_PROM_RETENTION:-3d}
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${OBS_PROMETHEUS_PORT:-9091}:9090"
+    depends_on: [otel-collector]
+    networks: [obs]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${OBS_GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${OBS_GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards/dagychu:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${OBS_GRAFANA_PORT:-3001}:3000"
+    depends_on: [prometheus]
+    networks: [obs]
+    restart: unless-stopped
+
+networks:
+  obs:
+    name: dagychu-observability
+
+volumes:
+  prometheus_data:
+  grafana_data:

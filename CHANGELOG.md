@@ -1,6 +1,6 @@
 # Dagychu — releases
 
-**Current version: 3.5.0**
+**Current version: 3.6.0**
 
 Product release notes, **newest first**. Compare with your install’s `VERSION` file before `./update.sh`. The same text ships as pack **`RELEASES.md`** / **`CHANGELOG.md`** and in **Settings → Documentation → Releases**.
 
@@ -18,6 +18,33 @@ Product release notes, **newest first**. Compare with your install’s `VERSION`
 | **rabbitmq** | Worker queue |
 
 ---
+
+
+## 3.6.0
+
+**Focus:** Full OpenTelemetry (Metrics, Traces, Logs) for all roles in **both** editions, plus **Enterprise** MCP OAuth (built-in AS + external RS-JWT) with API Security authorization history and revoke.
+
+The repo **`VERSION`** file: **3.6.0** (previous line **3.5.0**).
+
+**Highlights:**
+
+- **Full OpenTelemetry (Community + Enterprise):** OTLP Metrics + Traces + Logs (HTTP and gRPC), vendor-neutral, **off by default**. Wired into **api**, **ui_backend**, **scheduler**, and **workers**.
+- **Zero persistent OTEL storage:** bounded in-RAM buffers only; drop-on-overflow with counters; no OTEL payloads in Postgres/ClickHouse/disk; exporter errors rate-limited.
+- **Dagychu metric catalog:** orchestration and product signals (pipelines, jobs, scheduler, freeze, maintenance, catch-up, Docker executor, Ext API, MCP/Agent, exporter health) with cardinality limits and versioned contracts.
+- **Admin Observability / OTLP:** installation-wide master and per-signal toggles, category privacy (job logs, audit, Agent detail, name attrs); env provides endpoint/TLS; Admin controls what is emitted; effective status per component; audit of changes.
+- **Observability pack:** Collector example, Grafana dashboards + PromQL alerts, Loki/Tempo/Datadog guides, separate demo compose (Collector not in main product compose).
+- **MCP OAuth (Enterprise):** Mode A built-in MCP Authorization Server (Auth Code + PKCE S256, DCR/static clients, refresh rotation); Mode B external AS / resource-server JWT validation. Bearer API tokens remain valid in both editions.
+- **API Security:** authorization history (not per MCP tool call) with retention, pagination, revoke one / revoke all; OAuth token/session cleanup jobs.
+- **Compatibility:** OTEL and MCP OAuth **off by default** → behavior ≡ 3.5.0. Additive schema only. Rollback to 3.5.0 documented.
+- **Agent providers:** first-class **Google Gemini** (AI Studio OpenAI-compat), plus **Mistral / Groq / Together / OpenRouter / Fireworks** (reputable OpenAI-compat hosts only). Live `/models` listing with known-id fallbacks; clearer chat errors for billing exhausted, rate limit, network, bad key, missing model, and Dagychu budget limit.
+- **Compose env allowlist:** `OIDC_*`, `MCP_OAUTH_*`, `OTEL_*`, and `AUTH_UI_ALLOW_TOKEN_LOGIN` are wired into product Compose `environment` for the roles that need them (Compose does not pass arbitrary `.env` keys into containers). Setting them only in `.env` without a compose entry was a silent no-op.
+- **Browser OIDC SSO UI:** when `OIDC_ENABLED` is configured, the login screen offers **Sign in with SSO** (IdP redirect + HTML callback that stores the UI session). Interactive token paste is off by default (`AUTH_UI_ALLOW_TOKEN_LOGIN`); long-lived **API tokens remain valid for agents/MCP Bearer** and are unrelated to the login form.
+
+**Performance contract (acceptance targets, load-tested):** OTEL off ≤1% throughput delta; Metrics only ≤3%; standard OTEL ≤5%; API p99 / scheduler latency ≤5% increase; extra RAM goal ≤50 MB/process; 0 jobs lost to OTEL; 0 persistent OTEL accumulation.
+
+*Upgrade note:* after `./update.sh`, confirm Settings → Documentation → Releases shows **3.6.0**. Enable OTEL only after setting `OTEL_EXPORTER_OTLP_ENDPOINT` (or per-signal endpoints) and reviewing Admin → Observability. Enable MCP OAuth only on Enterprise after OIDC/AS checklist in `agent-mcp.md`.
+
+*Known limitations:* job stdio → OTLP logs is **default off**; metric attribute names are versioned and may grow additively; external AS mode requires a JWT-capable IdP with audience binding.
 
 
 ## 3.5.0

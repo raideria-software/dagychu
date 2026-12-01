@@ -1,6 +1,6 @@
 # DAGYCHU — Operations, troubleshooting & platform handoff
 
-> Dagychu **Community** operations notes for image tag **3.4.6** (see pack `VERSION`). Same file ships in the client pack, Community public repository, and **Settings → Documentation → Operations**.
+> Dagychu **Community** operations notes for image tag **3.6.0** (see pack `VERSION`). Same file ships in the client pack, Community public repository, and **Settings → Documentation → Operations**.
 
 This document complements pack **`README.md`** / **`GUIDE.md`**. Language: English (international deployments).
 
@@ -162,6 +162,7 @@ Then start the rest of the stack / re-run `./update.sh`. After the schema exists
 ## 5. Day-2 maintenance
 
 - **Upgrades:** read pack **`RELEASES.md`** first; replace `docker-compose.yml` from a newer client package, run `./update.sh` (does not edit `.env`; prompts if new keys are missing, then pulls images and recreates containers; volumes preserved). **Do not** use `./install.sh` on a live deployment — it replaces `.env` from example.
+- **3.5 → 3.6:** additive schema only; OpenTelemetry stays off until you set an endpoint and enable it in Admin, so behavior matches 3.5.0 after `./update.sh`. **Rollback to 3.5.0:** pin the 3.5.0 compose/image tag and run `./update.sh`; leave the extra tables in place and remove `OTEL_*` / `MCP_OAUTH_*` keys if you set them. See `docs/operations/UPGRADE_3.5_TO_3.6.md` in the repository.
 - **Rollback:** pin `docker-compose.yml` (and pack files) to the previous image tag / client pack version, run `./update.sh` (or `docker compose up -d`). Postgres/RabbitMQ volumes are kept; do not run destructive volume deletes. Schema migrations are generally forward-compatible — if a release notes a hard migration, follow that release’s rollback note.
 - **Backups:** persist **`postgres_data`** volume (or external managed DB); document restore procedure. PostgreSQL is the primary state store. Shipped Compose pins **`postgres:16.16`**; after `./update.sh`, `SELECT version();` should report **16.16** (minor image update, no dump/restore).
 - **Config Snapshot (Admin → Snapshots):** download/restore config without pg_dump. Restores keep **`task_id`** / scheduler **`job_id`** for integrations. Snapshots **omit secrets** — after apply, re-enter: Scheduler webhook secrets, Admin → Projects secret runtime vars (needs **`PROJECT_VARS_SECRET_KEY`**), notification Slack/Telegram tokens, new API tokens (old hashes are useless), and confirm **`CLICKHOUSE_*`** / OIDC / service tokens in `.env`. Also ensure **`runtime/**` pipeline + job code** and **`dagychu-instance.yaml`** match the source (companion checklist in the UI). Archives are on the **host** under **`DAGYCHU_SNAPSHOT_HOST`** (default **`./snapshots`** next to the pack; e.g. `/srv/dagychu/snapshots`) — compose mounts that directory into `api` at `/var/lib/dagychu/snapshots` automatically (`install.sh` / `update.sh` create it). Optional **`DAGYCHU_SNAPSHOT_SIGNING_KEY`**: when set, archives are HMAC-signed and apply rejects tampered files; for disaster recovery **without** that key, leave it unset — restore is allowed with a UI warning that integrity could not be verified. Also: **`DAGYCHU_SNAPSHOT_RETENTION`** (default 14), **`DAGYCHU_SNAPSHOT_REMOTE_PUT_URL`**.
@@ -171,6 +172,15 @@ Then start the rest of the stack / re-run `./update.sh`. After the schema exists
 - **Secrets rotation:** update `.env`, recreate containers; ensure scheduler/worker pick up new service token.
 - **Disk space:** Postgres + RabbitMQ volumes + job logs (+ snapshot archive dir if scheduled).
 - **Retries / external side effects:** Dagychu does **not** provide exactly-once delivery to external systems; design jobs for safe retry.
+
+### 5.1 Observability (OpenTelemetry)
+
+Full OpenTelemetry (**Metrics, Traces, Logs** over OTLP, HTTP or gRPC) is available in **both** editions, **off by default**, and wired into api, ui_backend, scheduler and workers.
+
+- **Enable:** set `OTEL_EXPORTER_OTLP_ENDPOINT` (or per-signal endpoints, TLS and headers) in `.env`, recreate containers, then switch **Admin → Observability / OTLP** master on. Env decides *where* to send; Admin decides *what* is emitted (signals and privacy categories) for the whole installation. No endpoint means no export, and Admin master off stops export from every role.
+- **Admin → Observability** shows effective status per component and audits changes.
+- **No OTEL storage in Dagychu:** bounded in-memory buffers only; overflow is dropped and counted. Durability belongs to your Collector.
+- **Packaging:** the client pack ships `docs/operations/observability/` (overview, Collector, Grafana, Loki/Tempo, Datadog, metric catalog, performance contract) and `observability/` (Collector config, Grafana dashboards, PromQL alerts, a separate demo Compose). The Collector is **not** part of the product Compose. See also pack `docs/operations/UPGRADE_3.5_TO_3.6.md` and `ACCEPTANCE_3.6.0.md`.
 
 ---
 
@@ -213,7 +223,6 @@ Not a commitment; tracks common product gaps for enterprise and K8s:
 
 - **Helm chart** or official **Kubernetes manifests** with sane defaults for HA Postgres/RabbitMQ.
 - **External secrets** integration (Vault, cloud secret manager) instead of flat `.env`.
-- **Observability:** OpenTelemetry traces/metrics across api/worker/scheduler; structured log schema.
 - **Runtime sync:** optional file watcher or Git-driven operator for **sub-second** reloads (today: periodic API sync + job code read at run time).
 - **High-availability scheduler** documented leader election story when running >1 replica.
 - **Log shipping** from `JOB_LOG_DIR` to centralized logging (agent pattern).

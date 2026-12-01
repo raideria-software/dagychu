@@ -1,6 +1,6 @@
 # Dagychu — Community vs Enterprise
 
-> Documentation for image / pack tag **3.4.6** (see `VERSION`). Ships in the Community client pack, public repository, and **Settings → Documentation → Edition comparison**.
+> Documentation for image / pack tag **3.6.0** (see `VERSION`). Ships in the Community client pack, public repository, and **Settings → Documentation → Edition comparison**.
 
 Shared core for a given release tag is the same in both editions: pipelines, jobs, scheduler (cron / SLA / webhook / manual / dependency watchers), workers, logs, and the operator UI shell. The **former Pro SKU is removed**; its capabilities live in **Enterprise** only.
 
@@ -16,12 +16,15 @@ Shared core for a given release tag is the same in both editions: pipelines, job
 | Entity notes (task / plan / pipeline sticky notes) | Yes | Yes |
 | Inline TableToolkit (sort, filter, column prefs, presets) | Yes | Yes |
 | Operational charts (monitoring charts tab) | Yes | Yes |
+| Full OpenTelemetry (Metrics, Traces, Logs via OTLP; Admin Observability) | Yes (opt-in) | Yes (opt-in) |
+| MCP Bearer (Streamable HTTP `/agent/mcp`) | Yes | Yes |
+| MCP OAuth (built-in AS + external JWT resource server) | No | Yes (opt-in) |
 | Full-page expanded table / report (`view=table`), shareable report URL, CSV/JSON/XLSX/SQL export | No (upgrade gate) | Yes |
 | Saved BI report configs, API export (`/api/ui/table-reports/.../data`), ClickHouse report sync | No (upgrade gate) | Yes |
 | Job output view designer + Open expanded report | No (Open uses Enterprise report surface) | Yes |
 | Decision Overview / Monitoring V2 | No | Yes |
 | Execution map | No | Yes |
-| API Security surface | No | Yes |
+| API Security surface (incl. authorization history / revoke) | No | Yes |
 | Workspace / My dashboards (workspace edition features) | Limited / gated | Yes |
 | Onboarding tour | No | Yes |
 | Multi-user admin (create users, custom roles, token issuance UX) | Built-in admin/service only | Yes |
@@ -34,6 +37,8 @@ Shared core for a given release tag is the same in both editions: pipelines, job
 - **PostgreSQL** is the primary state store in both editions.
 - **ClickHouse** remains optional **Enterprise** report synchronization when `CLICKHOUSE_URL` is configured (not required for core runs; not a Community BI surface).
 - Community images are composition-checked so Enterprise-only modules are not served; upgrading the image to Enterprise unlocks gated surfaces without rewriting `dagychu-instance.yaml` (edition decides what is effective).
+- **OpenTelemetry** is vendor-neutral OTLP, **off by default**, and identical in both editions; Dagychu stores no OTEL data. See `docs/operations/observability/README.md`.
+- **MCP:** Bearer API tokens work in both editions. OAuth is Enterprise-only and optional; enabling it does not disable Bearer. See `agent-mcp.md`.
 - On Community, opening a full-page report or BI URL shows an in-app **Enterprise** upgrade explanation (not a broken empty page).
 
 ## Where to read more
