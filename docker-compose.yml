@@ -27,8 +27,8 @@ services:
     image: rabbitmq:3.13-management
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-dagychu}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./ops/rabbitmq.conf:/etc/rabbitmq/conf.d/10-loopback.conf:ro
@@ -154,8 +154,8 @@ services:
       DAGYCHU_SNAPSHOT_RETENTION: ${DAGYCHU_SNAPSHOT_RETENTION:-14}
       DAGYCHU_SNAPSHOT_REMOTE_PUT_URL: ${DAGYCHU_SNAPSHOT_REMOTE_PUT_URL:-}
       RABBITMQ_HTTP_URL: ${RABBITMQ_HTTP_URL:-http://rabbitmq:15672}
-      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      RABBITMQ_USER: ${RABBITMQ_USER:-dagychu}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
       QUEUE_ORPHAN_GRACE_SEC: ${QUEUE_ORPHAN_GRACE_SEC:-90}
       QUEUE_ORPHAN_REPUBLISH_MAX_PER_TICK: ${QUEUE_ORPHAN_REPUBLISH_MAX_PER_TICK:-10}
       # Orphan RUNNING task/job release (no online fleet owner) — used by reconcile-stuck + finalize.
@@ -382,8 +382,8 @@ services:
       SCHEDULER_LOCK_SKIP_WARN_THRESHOLD: ${SCHEDULER_LOCK_SKIP_WARN_THRESHOLD:-3}
       RABBITMQ_URL: ${RABBITMQ_URL}
       RABBITMQ_HTTP_URL: ${RABBITMQ_HTTP_URL:-http://rabbitmq:15672}
-      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      RABBITMQ_USER: ${RABBITMQ_USER:-dagychu}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
       QUEUE_NAME: ${QUEUE_NAME:-task_queue}
       QUEUE_ORPHAN_GRACE_SEC: ${QUEUE_ORPHAN_GRACE_SEC:-90}
       QUEUE_ORPHAN_REPUBLISH_MAX_PER_TICK: ${QUEUE_ORPHAN_REPUBLISH_MAX_PER_TICK:-10}
@@ -484,7 +484,7 @@ services:
       TASK_WS_POLL_FALLBACK_SEC: "${TASK_WS_POLL_FALLBACK_SEC:-30}"
       RABBITMQ_HTTP_URL: http://rabbitmq:15672
       RABBITMQ_USER: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
       QUEUE_NAME: ${QUEUE_NAME:-task_queue}
       DATABASE_URL: ${DATABASE_URL}
       AUTH_ENABLED: "${AUTH_ENABLED:-true}"
@@ -555,7 +555,7 @@ services:
       rabbitmq:
         condition: service_healthy
     ports:
-      - "${FRONTEND_HOST_PORT:-3000}:9010"
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_HOST_PORT:-3000}:9010"
 
 volumes:
   postgres_data:

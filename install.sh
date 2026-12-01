@@ -86,6 +86,15 @@ print(value)
 PY
 }
 
+# Print UI_ADMIN_TOKEN only when explicitly requested on an interactive TTY.
+# Non-interactive / ASSUME_YES / CI must never echo the secret into logs.
+show_admin_token_allowed() {
+  [[ -n "${DAGYCHU_SHOW_ADMIN_TOKEN:-}" ]] || return 1
+  [[ -z "${DAGYCHU_INSTALL_ASSUME_YES:-}" ]] || return 1
+  [[ -t 2 ]] || return 1
+  return 0
+}
+
 print_login_banner() {
   local frontend_port admin_token ui_url
   frontend_port="$(env_get FRONTEND_HOST_PORT)"
@@ -125,15 +134,17 @@ print_login_banner() {
   if [[ -n "${extra_url}" ]]; then
     echo "${bold}  Or:${reset}    ${url_c}${extra_url}${reset}" >&2
   fi
-  echo "${dim}  (sign-in screen; paste the admin token below)${reset}" >&2
+  echo "${dim}  (sign-in screen; use UI_ADMIN_TOKEN from ${ENV_FILE})${reset}" >&2
   echo "" >&2
-  if [[ -n "${admin_token}" ]]; then
+  if show_admin_token_allowed && [[ -n "${admin_token}" ]]; then
     echo "${bold}  UI admin token:${reset}" >&2
     echo "${token_c}  ${admin_token}  ${reset}" >&2
-  else
+    echo "${dim}  Also stored as UI_ADMIN_TOKEN in ${ENV_FILE} (do not share that file).${reset}" >&2
+  elif [[ -z "${admin_token}" ]]; then
     echo "${bold}  UI admin token:${reset} missing — check UI_ADMIN_TOKEN in ${ENV_FILE}" >&2
+  else
+    echo "${bold}  UI admin token:${reset} stored as UI_ADMIN_TOKEN in ${ENV_FILE} (not printed; set DAGYCHU_SHOW_ADMIN_TOKEN=1 on a TTY to display)." >&2
   fi
-  echo "${dim}  Also stored as UI_ADMIN_TOKEN in ${ENV_FILE} (do not share that file).${reset}" >&2
   echo "" >&2
 }
 
@@ -560,6 +571,7 @@ generate_env_and_apply_answers() {
     echo "Backed up existing ${ENV_FILE} to ${backup_path}" >&2
   fi
   cp "${ENV_EXAMPLE_FILE}" "${ENV_FILE}"
+  chmod 600 "${ENV_FILE}" || true
   echo "Created fresh ${ENV_FILE} from ${ENV_EXAMPLE_FILE}." >&2
   python3 "${ROOT_DIR}/scripts/generate_env.py" --env "${ROOT_DIR}/${ENV_FILE}" --root "${ROOT_DIR}" --edition "$(pack_edition)"
   echo "Generated passwords, tokens, and default projects in ${ENV_FILE}." >&2
@@ -605,7 +617,11 @@ print_important_env() {
   echo "Important values (review or edit ${ENV_FILE} before the final step):" >&2
   echo "  Edition:            ${edition}" >&2
   echo "  UI URL / port:      ${ui_url}  (FRONTEND_HOST_PORT=${frontend_port})" >&2
-  echo "  UI_ADMIN_TOKEN:     ${admin_token}" >&2
+  if show_admin_token_allowed && [[ -n "${admin_token}" ]]; then
+    echo "  UI_ADMIN_TOKEN:     ${admin_token}" >&2
+  else
+    echo "  UI_ADMIN_TOKEN:     (in ${ENV_FILE}; not printed — set DAGYCHU_SHOW_ADMIN_TOKEN=1 on a TTY to display)" >&2
+  fi
   echo "  WORKER_REPLICAS:    ${workers}" >&2
   echo "  Runtime path:       ${runtime_path}" >&2
   echo "  JOB_EXECUTOR:       ${job_executor}" >&2

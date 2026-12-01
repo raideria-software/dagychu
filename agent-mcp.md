@@ -85,6 +85,14 @@ Scopes: `mcp:read` (default), `mcp:write`, `mcp:admin`; higher scopes imply lowe
 - Mode A clients: dynamic client registration or static clients, managed under the Enterprise OAuth client admin (list / disable / delete).
 - **API Security** records one authorization-history event per authorize / token issue / refresh / revoke / failed login — **not** per tool call. Operators can revoke one or all authorizations; users can revoke their own.
 
+### Multi-worker / replicas
+
+Federated MCP OAuth (and UI OIDC) store pending PKCE + authorize fields in Postgres (`oidc_pending_states`), not in process memory. Core may run uvicorn `--workers 2` or multiple api replicas. This is unrelated to Compose `WORKER_REPLICAS` (job-queue consumers).
+
+### Connector icon (best-effort)
+
+The server advertises `logo_uri` on OAuth AS metadata, serves `/favicon.png`, and includes `serverInfo.icons` on MCP `initialize`. Some clients (notably ChatGPT custom connectors) may still show a generic icon; reconnect the connector after deploy if branding updates.
+
 ### Cursor
 
 Verified client: **Cursor** (and MCP Inspector). With OAuth enabled, configure the URL only and omit the `Authorization` header; Cursor opens the browser sign-in:

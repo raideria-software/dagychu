@@ -87,7 +87,7 @@ Requirements: Docker Engine and Docker Compose v2, plus outbound access to pull 
 ```
 
 3. Open the UI printed by the installer. Default: **http://localhost:3000** (or `FRONTEND_HOST_PORT` in `.env`).
-4. Sign in with the UI admin token printed by `install.sh`.
+4. Sign in with `UI_ADMIN_TOKEN` from `.env` (install prints the URL; set `DAGYCHU_SHOW_ADMIN_TOKEN=1` on a TTY only if you need the token echoed).
 
 The stack uses `docker-compose.yml` (pinned `ghcr.io/raideria-software/dagychu:<version>`). Optional overlay when jobs run via the host Docker engine: `docker-compose.docker-sock.yml` (`JOB_EXECUTOR=docker`).
 

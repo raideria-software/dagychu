@@ -178,7 +178,7 @@ YAML files in existing groups also sync on `PIPELINE_DISK_SYNC_INTERVAL_SECONDS`
    Non-interactive: `DAGYCHU_INSTALL_ASSUME_YES=1 ./install.sh` (skips 1/4–4/4, uses defaults).
 
    After confirmation, install **pulls with retries**, starts **infra → Core API `/ready` → workers/UI**, and only prints the login banner when API and UI health checks pass. On failure it exits non-zero, prints `compose ps` and recent logs, and does **not** claim success. Resume a failed first start without rewriting secrets: `DAGYCHU_INSTALL_RESUME=1 ./install.sh`. Optional overrides in `.env`: `INSTALL_PULL_RETRIES` (default 3), `INSTALL_API_READY_TIMEOUT_SEC` (default 600), `INSTALL_UI_READY_TIMEOUT_SEC` (default 180).
-4. Open the UI (install.sh prints the URL and admin token in color). Default: `http://<host>:3000` (or `FRONTEND_HOST_PORT`). Sign in by pasting the UI admin token. Connect projects under **Administration → Projects** before the first run.
+4. Open the UI (install.sh prints the URL). Default: `http://127.0.0.1:3000` (or `FRONTEND_HOST_PORT`; bind defaults to loopback — set `FRONTEND_BIND=0.0.0.0` only if you intentionally expose the port). Sign in with `UI_ADMIN_TOKEN` from `.env` (install does not print the token unless `DAGYCHU_SHOW_ADMIN_TOKEN=1` on a TTY). Connect projects under **Administration → Projects** before the first run.
 
 Public exposed port in `.env`:
 - `FRONTEND_HOST_PORT`

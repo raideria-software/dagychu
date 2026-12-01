@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import secrets
 import sys
 from pathlib import Path
@@ -108,6 +109,14 @@ def resolve_edition(root: Path, explicit: str | None) -> str:
     return "community"
 
 
+def _chmod_env_private(env_path: Path) -> None:
+    """Secrets file must not be group/world-readable regardless of umask."""
+    try:
+        os.chmod(env_path, 0o600)
+    except OSError:
+        pass
+
+
 def set_assignment_lines(lines: list[str], key: str, value: str) -> list[str]:
     updated = False
     out: list[str] = []
@@ -184,6 +193,7 @@ def generate_env_file(
         lines = set_assignment_lines(lines, key, value)
 
     env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _chmod_env_private(env_path)
     return assignments
 
 
@@ -195,9 +205,11 @@ def merge_missing_keys(example_path: Path, env_path: Path) -> list[str]:
     env_vals = parse_assignments(env_text)
     missing = [k for k in example_vals if k not in env_vals]
     if not missing:
+        _chmod_env_private(env_path)
         return []
     extra = [f"{k}={example_vals[k]}" for k in missing]
     env_path.write_text(env_text.rstrip("\n") + "\n" + "\n".join(extra) + "\n", encoding="utf-8")
+    _chmod_env_private(env_path)
     return missing
 
 
