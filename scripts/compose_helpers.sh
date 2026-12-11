@@ -130,6 +130,27 @@ ensure_snapshot_host_dir() {
   echo "Config snapshots: ${abs} (host) → /var/lib/dagychu/snapshots (api)." >&2
 }
 
+# Host directory for Git project cache + checkouts (compose DAGYCHU_GIT_RUNTIME_HOST →
+# container /var/lib/dagychu/git_runtime on api/worker/scheduler). Default: <pack>/git_runtime.
+# Needed because /srv/runtime is mounted :ro in production.
+resolve_git_runtime_host_abs() {
+  local override default_abs
+  default_abs="$(python3 -c "import pathlib; print(pathlib.Path('${ROOT_DIR}/git_runtime').resolve())")"
+  override="$(env_get DAGYCHU_GIT_RUNTIME_HOST)"
+  if [[ -n "${override}" ]]; then
+    python3 -c "import pathlib; p=pathlib.Path('''${override}'''); print((p if p.is_absolute() else (pathlib.Path('''${ROOT_DIR}''')/p)).resolve())"
+    return 0
+  fi
+  printf '%s\n' "${default_abs}"
+}
+
+ensure_git_runtime_host_dir() {
+  local abs
+  abs="$(resolve_git_runtime_host_abs)"
+  mkdir -p "${abs}"
+  echo "Git project runtime: ${abs} (host) → /var/lib/dagychu/git_runtime (api/worker/scheduler)." >&2
+}
+
 resolve_worker_deadline_reserve() {
   local raw
   raw="$(env_get WORKER_DEADLINE_RESERVE)"

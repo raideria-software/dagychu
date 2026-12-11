@@ -152,6 +152,7 @@ pipeline_yaml_dirs="$(env_get PIPELINE_YAML_DIRS)"
 ensure_runtime_layout "${runtime_host_abs}" "${pipeline_yaml_dirs}"
 sync_docker_bind_runtime_host_if_needed "${runtime_host_abs}"
 ensure_snapshot_host_dir
+ensure_git_runtime_host_dir
 
 echo "Upgrade preserves ${ENV_FILE} (not modified except critical bind syncs), dagychu-instance.yaml, runtime data, and Docker volumes (postgres, rabbitmq, redis, job_logs, …)." >&2
 if [[ -n "$(env_get DAGYCHU_RUNTIME_HOST)" ]]; then

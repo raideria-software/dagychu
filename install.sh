@@ -683,6 +683,7 @@ pipeline_yaml_dirs="$(env_get PIPELINE_YAML_DIRS)"
 if [[ "${INSTALL_RESUME}" -eq 0 ]]; then
   ensure_runtime_layout "${runtime_host_abs}" "${pipeline_yaml_dirs}"
   ensure_snapshot_host_dir
+  ensure_git_runtime_host_dir
   # Compose mounts DAGYCHU_RUNTIME_HOST → /srv/runtime; docker executor needs the same host path.
   if [[ -n "$(env_get DAGYCHU_RUNTIME_HOST)" ]]; then
     env_set_value "DAGYCHU_DOCKER_BIND_RUNTIME_HOST" "${runtime_host_abs}"

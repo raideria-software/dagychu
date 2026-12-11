@@ -45,17 +45,16 @@ If unclear, read the user's `PIPELINE_YAML_DIRS`, `runtime/` tree, and `.env` be
 ### A) First project walkthrough & connecting a new repository
 
 ```
-1. [ ] Create or choose project folder: runtime/my_project (or runtime/development / runtime/production)
-2. [ ] Sync repo via git clone / git pull / CI/CD into the folder
-3. [ ] Add dagychu-config.yaml at project root (stack.python, dependencies.python with requirements.txt or pyproject.toml, volumes)
-4. [ ] Create pipelines/ directory and write pipeline YAML manifests (see pipeline-yaml.md)
-5. [ ] Register project in PIPELINE_YAML_DIRS (.env) and run ./reload-projects.sh
-6. [ ] In Web UI: Administration → Projects → Refresh validation → Connect
-7. [ ] In Web UI: verify pipeline and interactive DAG in Pipelines registry
-8. [ ] In Web UI: Create task to test run, then configure triggers in Scheduler → New plan
+1. [ ] Create or choose project folder / pipeline group name
+2. [ ] Either: configure Admin → Projects → Git source (URL, branch, poll, apply policy)
+       Or: git clone / CI into runtime/<group> and register PIPELINE_YAML_DIRS + ./reload-projects.sh
+3. [ ] Ensure dagychu-config.yaml + pipelines/ + jobs at group root (path-in-repo if monorepo)
+4. [ ] Add Secret files / runtime variables for credentials (never commit secrets)
+5. [ ] Refresh validation → Connect (docker image build when JOB_EXECUTOR=docker)
+6. [ ] Verify Pipelines registry; Create task; Scheduler plan as needed
 ```
 
-Full details and examples: [project-setup.md](project-setup.md) & [pipeline-yaml.md](pipeline-yaml.md)
+Full details: [project-setup.md](project-setup.md) (Git source + Secret files) & [pipeline-yaml.md](pipeline-yaml.md)
 
 ### B) Create or change a job
 

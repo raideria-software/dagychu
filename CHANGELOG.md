@@ -1,6 +1,6 @@
 # Dagychu — releases
 
-**Current version: 3.6.0**
+**Current version: 3.6.1**
 
 Product release notes, **newest first**. Compare with your install’s `VERSION` file before `./update.sh`. The same text ships as pack **`RELEASES.md`** / **`CHANGELOG.md`** and in **Settings → Documentation → Releases**.
 
@@ -18,6 +18,27 @@ Product release notes, **newest first**. Compare with your install’s `VERSION`
 | **rabbitmq** | Worker queue |
 
 ---
+
+
+## 3.6.1
+
+**Focus:** Agents Panel on My Dashboards **(Enterprise)**, Git project source + encrypted Secret files, Investigation DAG UX, and Agent/MCP tools for the new Admin surfaces. Unmarked items ship in **both** Community and Enterprise unless labeled **(Enterprise)**.
+
+The repo **`VERSION`** file: **3.6.1** (previous line **3.6.0**).
+
+**Highlights:**
+
+- **Agents Panel (Enterprise My Dashboards):** Curated **Task / Pipeline / Tag** agent cards (rename, icon, field toggles, resize) as an observable “agents” surface. Batch summary API `POST /workspace-dashboard/agents/summary` (status, instant idle %, 24h stats, working jobs, input/output key previews). Registry deep-links (`tasks_tab=registry` + `pipeline_group` / `pipeline_name` / `tag` / `task_id`). **Ask / Assign** seeds Dagychu Agent chat (ConfirmCard create/patch/rerun; tag never mass-starts). Mobile compact cards + observe-hub entry to My Dashboards. Hero palette item + agents-focused empty canvas overhaul so My Dashboards is usable again.
+- **Task list tag filter:** `GET /tasks?tag=` filters via `PipelineTagTaskLink` **before** pagination (correct tag-scoped registry / Agents Panel navigation).
+- **Git project source:** Admin → Projects → **Add project from Git** creates a git-backed pipeline group (HTTPS URL, branch, optional path-in-repo, poll seconds, apply policy `manual` | `idle` | `drain`). **Private repos require a PAT/token** (stored encrypted, write-only; embedded as `x-access-token` on HTTPS clone/fetch — SSH keys not supported). Git settings + **Secret files** show only on `source_kind=git` projects — not on disk/`PIPELINE_YAML_DIRS` rows. Tip poll shows **Update available**; Apply checkouts into `RUNTIME_ROOT/<group>` then validate / rebuild image. Update RSS banner stays quiet when the feed host is unreachable.
+- **Secret files:** Upload any number of encrypted files with a relative mount path; replace/delete only (never view). Materialized ephemerally into the job workspace at run start (mode `0600`). Scalar Project runtime variables unchanged.
+- **Config Snapshot:** projects export/restore `source_kind` + git URL/branch/path/poll/policy (and applied/seen SHA hints); new section `project_secret_files` keeps name/mount_path only. PAT and secret-file bytes stay out of the archive — Preview lists re-enter hints, then re-Apply / re-upload.
+- **Git apply errors:** Git sync failures return **422** (not 502) so Cloudflare does not replace the JSON body with an HTML Bad Gateway page; Admin shows the real git message.
+- **Investigation DAG:** Fix wire-drag coordinate offset; header duration uses historical ETA and running `elapsed / ETA` with % remaining; compact status-colored nodes; side select toggle + Select all/Clear; **Run selected** with prior upstream inputs; unified icon toolbar (disabled, not hidden).
+- **Agent / MCP:** Tools for git source status/check/apply and secret-file list/upsert/delete (mutations require confirm). `task_rerun` accepts optional `initial_input_json`. Skills updated in `project-setup.md`.
+- **Prod secrets guard:** insecure placeholder secrets **warn** instead of refusing API startup (carried from 3.6.0 hotfixes on this line).
+
+*Upgrade note:* after `./update.sh`, confirm Settings → Documentation → Releases shows **3.6.1**. Additive schema for git fields and `project_secret_files`. Set `PROJECT_VARS_SECRET_KEY` before writing secret files or git credentials in prod/enterprise. Agents Panel requires the **My dashboards** RBAC block (Enterprise). **Git project source needs a rebuilt api image** (`git` + `ca-certificates` in the container PATH) — older slim images fail Apply with `git binary not found on PATH`. **Pin `opentelemetry-api<1.46`** (and matching SDK/exporters) — `1.46.0` + FastAPI 0.165 native telemetry 500s every route including `/ready` (`get_logger` TypeError). Git checkouts/cache use writable **`DAGYCHU_GIT_RUNTIME_HOST`** (default `./git_runtime` → `/var/lib/dagychu/git_runtime`) because `/srv/runtime` is `:ro` in prod — `./update.sh` creates the host dir.
 
 
 ## 3.6.0

@@ -120,6 +120,34 @@ When `JOB_EXECUTOR=docker`:
 
 Platform group `dagychu_system` ships in the image; connect once after install. Do not bind-mount empty `./system` over `/srv/system`.
 
+## Git project source (3.6.1+)
+
+Instead of (or in addition to) host-side `git pull`, configure **Git source** on the project in **Administration → Projects**:
+
+| Setting | Meaning |
+|---------|---------|
+| URL + branch | Remote repository tip to track |
+| Path in repo | Optional monorepo subdirectory with `dagychu-config.yaml` + `pipelines/` |
+| Poll interval (seconds) | How often Dagychu checks for a new tip (min 30, default 60) |
+| Apply policy | `manual` (badge only), `idle` (apply when no RUNNING/QUEUED), `drain` (finish active then apply) |
+| Credential | Write-only PAT/token; never shown again |
+
+Flow: poll tip → **Update available** when `last_seen_sha ≠ applied_sha` → **Apply** checkouts the pinned SHA into `RUNTIME_ROOT/<group>`, then validate / rebuild image. Disk/`PIPELINE_YAML_DIRS` projects remain supported (`source_kind=disk`).
+
+Agent/MCP tools: `get_project_git_source`, `set_project_git_source`, `project_git_sync_check`, `project_git_sync_apply` (mutating calls need `confirmed=true`).
+
+## Secret files (3.6.1+)
+
+For credentials that jobs read as **files** (not env vars):
+
+1. **Administration → Projects → Secret files** → **Add**: name, relative **mount path** (e.g. `secrets/sa.json`), upload content.
+2. Content is encrypted (same key family as runtime vars); UI/API never reveal it — only Replace / Edit path / Delete.
+3. On each job start Dagychu materializes the file at `mount_path` under the project workspace (mode `0600`, ephemeral to the run).
+
+Use **Project runtime variables** for scalar env secrets; use **Secret files** when code does `open("…")`.
+
+Agent/MCP: `list_project_secret_files`, `upsert_project_secret_file`, `delete_project_secret_file` (no content in list responses; mutations need confirm).
+
 ## Disk sync
 
 API upserts pipeline YAML from disk on startup and every `PIPELINE_DISK_SYNC_INTERVAL_SECONDS` (default 30; `0` = disabled).
@@ -127,13 +155,14 @@ API upserts pipeline YAML from disk on startup and every `PIPELINE_DISK_SYNC_INT
 - **Adding/editing YAML** → wait for sync or restart `api`.
 - **Deleting YAML** does **not** remove DB row — clean stale names in UI if needed.
 - **Python job code** → picked up on next run from volume; no DB sync.
+- **Git Apply** also refreshes the tree; prefer Apply (or idle/drain policy) over ad-hoc host pulls when `source_kind=git`.
 
 ## Deploying changes
 
-1. Keep pipelines/jobs in **version control**.
-2. Deploy snapshot to server `runtime/` (rsync, CI, git pull).
+1. Prefer **Git source Apply** (or CI push to the tracked branch) so SHA is pinned.
+2. Or deploy snapshot to server `runtime/` (rsync / host git pull) for `source_kind=disk`.
 3. Validate + connect project after config changes.
-4. Create/rerun task to test.
+4. Create/rerun task to test. Do not store secrets in the git tree — use Secret files / runtime variables.
 
 ## Instance bootstrap (optional)
 

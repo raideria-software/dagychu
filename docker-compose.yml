@@ -1,6 +1,6 @@
 # Community edition production compose (no ClickHouse; lighter defaults).
 # App image: public Community GHCR (raideria-software/dagychu).
-# 3.6.0 is substituted by scripts/prepare_client_pack.sh (and the same default
+# 3.6.1 is substituted by scripts/prepare_client_pack.sh (and the same default
 # repo is used if you replace the tag locally). Override repo via --image in the pack script.
 x-dagychu-platform: &dagychu-platform
   platform: ${DAGYCHU_PLATFORM:-linux/amd64}
@@ -52,7 +52,7 @@ services:
 
   api:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.6.0
+    image: ghcr.io/raideria-software/dagychu:3.6.1
     command: python -m uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --workers 2
     restart: unless-stopped
     healthcheck:
@@ -89,6 +89,7 @@ services:
       TASK_WS_POLL_FALLBACK_SEC: "${TASK_WS_POLL_FALLBACK_SEC:-30}"
       QUEUE_NAME: ${QUEUE_NAME:-task_queue}
       RUNTIME_ROOT: /srv/runtime
+      DAGYCHU_GIT_RUNTIME_ROOT: ${DAGYCHU_GIT_RUNTIME_ROOT:-/var/lib/dagychu/git_runtime}
       DAGYCHU_REPO_ROOT: /srv
       PIPELINE_YAML_DIRS: ${PIPELINE_YAML_DIRS:-default=.}
       JOB_APP_ROOT: ${JOB_APP_ROOT:-/srv/runtime}
@@ -164,6 +165,7 @@ services:
       EXPECTED_WORKER_CONSUMERS: ${EXPECTED_WORKER_CONSUMERS:-}
     volumes:
       - ${DAGYCHU_RUNTIME_HOST:-./runtime}:/srv/runtime:ro
+      - ${DAGYCHU_GIT_RUNTIME_HOST:-./git_runtime}:/var/lib/dagychu/git_runtime
       - dagychu_build:${DAGYCHU_BUILD_ROOT:-/var/lib/dagychu-build}
       - ${DAGYCHU_SNAPSHOT_HOST:-./snapshots}:/var/lib/dagychu/snapshots
       - ./dagychu-instance.yaml:/srv/dagychu-instance.yaml:ro
@@ -177,7 +179,7 @@ services:
 
   worker:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.6.0
+    image: ghcr.io/raideria-software/dagychu:3.6.1
     command: python -m app.core_worker.worker
     restart: unless-stopped
     healthcheck:
@@ -211,6 +213,7 @@ services:
       JOB_LOG_TOTAL_MAX_MB: ${JOB_LOG_TOTAL_MAX_MB}
       JOB_LOG_DB_PREVIEW_MAX_ROWS: ${JOB_LOG_DB_PREVIEW_MAX_ROWS}
       RUNTIME_ROOT: /srv/runtime
+      DAGYCHU_GIT_RUNTIME_ROOT: ${DAGYCHU_GIT_RUNTIME_ROOT:-/var/lib/dagychu/git_runtime}
       DAGYCHU_REPO_ROOT: /srv
       PIPELINE_YAML_DIRS: ${PIPELINE_YAML_DIRS:-default=.}
       JOB_APP_ROOT: ${JOB_APP_ROOT:-/srv/runtime}
@@ -252,6 +255,7 @@ services:
     volumes:
       - job_logs:/var/log/job_runs
       - ${DAGYCHU_RUNTIME_HOST:-./runtime}:/srv/runtime:ro
+      - ${DAGYCHU_GIT_RUNTIME_HOST:-./git_runtime}:/var/lib/dagychu/git_runtime
       - dagychu_build:${DAGYCHU_BUILD_ROOT:-/var/lib/dagychu-build}
     depends_on:
       postgres:
@@ -267,7 +271,7 @@ services:
   # Consumes only sla_deadline_reserve_queue — never the main task_queue.
   worker_deadline_reserve:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.6.0
+    image: ghcr.io/raideria-software/dagychu:3.6.1
     command: python -m app.core_worker.worker
     restart: unless-stopped
     healthcheck:
@@ -305,6 +309,7 @@ services:
       JOB_LOG_TOTAL_MAX_MB: ${JOB_LOG_TOTAL_MAX_MB}
       JOB_LOG_DB_PREVIEW_MAX_ROWS: ${JOB_LOG_DB_PREVIEW_MAX_ROWS}
       RUNTIME_ROOT: /srv/runtime
+      DAGYCHU_GIT_RUNTIME_ROOT: ${DAGYCHU_GIT_RUNTIME_ROOT:-/var/lib/dagychu/git_runtime}
       DAGYCHU_REPO_ROOT: /srv
       PIPELINE_YAML_DIRS: ${PIPELINE_YAML_DIRS:-default=.}
       JOB_APP_ROOT: ${JOB_APP_ROOT:-/srv/runtime}
@@ -330,6 +335,7 @@ services:
     volumes:
       - job_logs:/var/log/job_runs
       - ${DAGYCHU_RUNTIME_HOST:-./runtime}:/srv/runtime:ro
+      - ${DAGYCHU_GIT_RUNTIME_HOST:-./git_runtime}:/var/lib/dagychu/git_runtime
       - dagychu_build:${DAGYCHU_BUILD_ROOT:-/var/lib/dagychu-build}
     depends_on:
       postgres:
@@ -343,7 +349,7 @@ services:
 
   scheduler:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.6.0
+    image: ghcr.io/raideria-software/dagychu:3.6.1
     command: python -m uvicorn app.scheduler.main:app --host 0.0.0.0 --port 9020
     restart: unless-stopped
     healthcheck:
@@ -367,6 +373,8 @@ services:
       INIT_DB_ON_START: "false"
       DB_POOL_SIZE: "5"
       DB_MAX_OVERFLOW: "3"
+      RUNTIME_ROOT: /srv/runtime
+      DAGYCHU_GIT_RUNTIME_ROOT: ${DAGYCHU_GIT_RUNTIME_ROOT:-/var/lib/dagychu/git_runtime}
       SCHEDULER_WATCHDOG_INTERVAL_SEC: "${SCHEDULER_WATCHDOG_INTERVAL_SEC:-15}"
       DATABASE_URL: ${DATABASE_URL}
       TASK_API_URL: http://api:8000
@@ -419,6 +427,7 @@ services:
     volumes:
       - job_logs:/var/log/job_runs
       - ${DAGYCHU_RUNTIME_HOST:-./runtime}:/srv/runtime:ro
+      - ${DAGYCHU_GIT_RUNTIME_HOST:-./git_runtime}:/var/lib/dagychu/git_runtime
     depends_on:
       postgres:
         condition: service_healthy
@@ -427,7 +436,7 @@ services:
 
   platform_bootstrap:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.6.0
+    image: ghcr.io/raideria-software/dagychu:3.6.1
     restart: "no"
     command: python -m app.bootstrap.system_pipelines
     environment:
@@ -445,7 +454,7 @@ services:
 
   ui_backend:
     <<: *dagychu-platform
-    image: ghcr.io/raideria-software/dagychu:3.6.0
+    image: ghcr.io/raideria-software/dagychu:3.6.1
     command: python -m uvicorn ui_backend.main:app --host 0.0.0.0 --port 9010 --workers 2
     restart: unless-stopped
     healthcheck:
@@ -467,9 +476,9 @@ services:
       WORKER_METRIC_SAMPLE_RETENTION_HOURS: "36"
       DAGYCHU_SERVICE_ROLE: ui_backend
       INIT_DB_ON_START: "false"
-      DB_POOL_SIZE: "3"
-      DB_MAX_OVERFLOW: "2"
-      DB_POOL_TIMEOUT_SEC: "20"
+      DB_POOL_SIZE: "${DB_POOL_SIZE_UI_BACKEND:-10}"
+      DB_MAX_OVERFLOW: "${DB_MAX_OVERFLOW_UI_BACKEND:-6}"
+      DB_POOL_TIMEOUT_SEC: "${DB_POOL_TIMEOUT_SEC_UI_BACKEND:-30}"
       DB_STATEMENT_TIMEOUT_MS: "${DB_STATEMENT_TIMEOUT_MS_UI:-8000}"
       AUTH_RESOLVE_TIMEOUT_SEC: "${AUTH_RESOLVE_TIMEOUT_SEC:-8}"
       AUTH_SESSION_CACHE_TTL_SEC: "${AUTH_SESSION_CACHE_TTL_SEC:-15}"
@@ -541,7 +550,7 @@ services:
       CORE_HTTP_LONG_TIMEOUT_SEC: "${CORE_HTTP_LONG_TIMEOUT_SEC:-1800}"
       EXT_API_ENABLED: "${EXT_API_ENABLED:-false}"
       UI_INSTANCE_NAME: "${UI_INSTANCE_NAME:-}"
-      DAGYCHU_VERSION: "${DAGYCHU_VERSION:-3.6.0}"
+      DAGYCHU_VERSION: "${DAGYCHU_VERSION:-3.6.1}"
     volumes:
       - job_logs:/var/log/job_runs
       - ./dagychu-instance.yaml:/srv/dagychu-instance.yaml:ro

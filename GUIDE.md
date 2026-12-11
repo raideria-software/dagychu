@@ -489,7 +489,7 @@ Use this when a table cell, event, or operation message looks “internal”. Fo
 |-----|---------|
 | **Users** | Interactive accounts; create users; per-user **API tokens** |
 | **Roles & access** | Permission blocks (dashboard, tasks, scheduler, admin, …); pipeline write policies / writable groups |
-| **Projects** | Validate & **Connect** pipeline groups (`dagychu-config.yaml`); project activity |
+| **Projects** | Validate & **Connect** disk pipeline groups (`dagychu-config.yaml`); or **Add project from Git** (HTTPS URL + **PAT/token required for private repos**; SSH not supported; credential is write-only / encrypted) |
 | **Maintenance** | Operator maintenance slots / windows (edition-dependent) |
 | **Notifications** | Admin-side notification endpoint settings (when enabled) |
 
